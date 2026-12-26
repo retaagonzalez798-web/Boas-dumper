@@ -1,0 +1,21 @@
+name: build-dylib
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          mkdir -p out
+          xcrun --sdk iphoneos clang++ -arch arm64 -isysroot "$SDK" \
+            -miphoneos-version-min=14.0 -std=c++20 -O2 -fvisibility=hidden \
+            -dynamiclib -install_name @rpath/BSDumper.dylib \
+            -o out/BSDumper.dylib BSDumper.cpp
+          codesign -f -s - out/BSDumper.dylib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BSDumper
+          path: out/BSDumper.dylib
